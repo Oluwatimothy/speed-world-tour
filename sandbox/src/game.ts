@@ -27,6 +27,10 @@ export class SpeedRunNode extends ENGINE.SceneNode {
     if (!super.beginPlay()) return false;
     const world = this.getWorld();
     if (!world) return true;
+    // the project's default scene ships a ground, sky, light and player start; the run builds its own world
+    for (const child of world.children) {
+      if (child instanceof ENGINE.SceneNode && child !== this) child.visible = false;
+    }
     world.add(this.content);
     world.pushViewTargetCamera(this.camera);
     void this.boot(world);
@@ -34,7 +38,8 @@ export class SpeedRunNode extends ENGINE.SceneNode {
   }
 
   private async boot(world: ENGINE.World): Promise<void> {
-    const container = world.gameContainer ?? document.body;
+    const container = world.gameContainer;
+    if (!container) return;
     await loadFonts();
     this.game = new SpeedGame({
       root: this.content,
@@ -84,6 +89,15 @@ class SpeedRunGameMode extends ENGINE.GameMode {
     });
   }
 
+  public override beginPlay(): boolean {
+    if (!super.beginPlay()) return false;
+    const world = this.getWorld();
+    if (world && !world.children.some(c => c instanceof SpeedRunNode)) {
+      world.add(SpeedRunNode.create({ isRoot: true }));
+    }
+    return true;
+  }
+
   /** The runner is not an engine pawn: never spawn the default character. */
   public override playerCanRestart(_controller: ENGINE.PlayerController): boolean {
     return false;
@@ -91,10 +105,6 @@ class SpeedRunGameMode extends ENGINE.GameMode {
 }
 
 class SpeedRunGame extends ENGINE.BaseGameLoop {
-  protected override async preStart(): Promise<void> {
-    await super.preStart();
-    this.world.add(SpeedRunNode.create({ isRoot: true }));
-  }
 }
 
 export function main(container: HTMLElement, options?: Partial<ENGINE.BaseGameLoopOptions>): ENGINE.IGameLoop {
