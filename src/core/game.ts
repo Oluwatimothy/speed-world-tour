@@ -208,6 +208,8 @@ export class SpeedGame {
       this.hud.setCity(this.cityIdx + 1, CITIES[this.cityIdx % CITIES.length]);
       this.tutorial = false;
     }
+    const meter = Number(params.get('meter') ?? 0);
+    if (meter > 0) this.meter = Math.min(TUNING.seweyBallsNeeded, meter);
     this.state = 'intro';
     this.stateTime = 0;
     this.audio.intensity = 1;
@@ -392,6 +394,11 @@ export class SpeedGame {
   }
 
   // ------------------------------------------------------------ main update
+
+  /** For trailer capture: the game's audio output as a stream. */
+  audioStream(): MediaStream | null {
+    return this.audio.tapStream();
+  }
 
   resize(width: number, height: number): void {
     this.aspect = width / Math.max(1, height);
@@ -656,7 +663,7 @@ export class SpeedGame {
         if (this.meter === TUNING.seweyBallsNeeded && this.seweyTimer <= 0 && !this.seweyAnnounced) {
           this.seweyAnnounced = true;
           this.hud.pop('SEWEY READY ⚽', 'small gold');
-          this.hud.showToast('Tap SEWEY (or press E) to go gold!');
+          this.hud.showToast(matchMedia('(pointer: coarse)').matches ? 'Tap SEWEY to go gold!' : 'Press E (or click SEWEY) to go gold!');
         }
         this.fx.burst(m.clone(), 5, [0xffffff, 0xffd400], 3, 6, 0.6);
       } else {

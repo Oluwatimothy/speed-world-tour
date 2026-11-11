@@ -20,6 +20,7 @@ const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 export class GameAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private comp: DynamicsCompressorNode | null = null;
   private musicBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
   private noise: AudioBuffer | null = null;
@@ -46,6 +47,7 @@ export class GameAudio {
       comp.threshold.value = -14;
       comp.ratio.value = 4;
       comp.connect(ctx.destination);
+      this.comp = comp;
       this.master = ctx.createGain();
       this.master.gain.value = this.muted ? 0 : 0.9;
       this.master.connect(comp);
@@ -65,6 +67,15 @@ export class GameAudio {
       this.nextTime = this.ctx.currentTime + 0.08;
       this.timer = window.setInterval(() => this.schedule(), 25);
     }
+  }
+
+  /** Mixed game audio as a MediaStream (used to record trailer footage with sound). */
+  tapStream(): MediaStream | null {
+    this.unlock();
+    if (!this.ctx || !this.comp) return null;
+    const dest = this.ctx.createMediaStreamDestination();
+    this.comp.connect(dest);
+    return dest.stream;
   }
 
   setMuted(m: boolean): void {
