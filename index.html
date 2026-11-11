@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#120a2e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>SPEED: World Tour Run</title>
+    <meta name="description" content="Outrun the fans across Tokyo, Rio, Lagos and London. A fan-made tribute runner for IShowSpeed." />
+    <meta property="og:title" content="SPEED: World Tour Run" />
+    <meta property="og:description" content="Backflip barriers, dodge danfos, go SEWEY mode. Can you outrun the fans?" />
+    <meta property="og:image" content="/thumbnail.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #120a2e; overscroll-behavior: none; }
+      #game { position: fixed; inset: 0; }
+      #game canvas { display: block; width: 100%; height: 100%; }
+      #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #120a2e; color: #fff; font: 900 28px/1 Impact, "Arial Black", sans-serif; letter-spacing: .08em; z-index: 50; transition: opacity .5s; }
+      #loading.done { opacity: 0; pointer-events: none; }
+      #loading span { font-style: italic; text-shadow: 4px 4px 0 #e91e3a; }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="loading"><span>SPEED</span></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
