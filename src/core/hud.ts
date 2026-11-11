@@ -57,7 +57,8 @@ const CSS = `
 .swt-hint .lbl{font-size:22px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
 @keyframes swtNudge{to{transform:translate(var(--nx,0),var(--ny,0))}}
 .swt-screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(env(safe-area-inset-bottom,0px) + 24px);text-align:center;pointer-events:auto;transition:opacity .35s}
-.swt-screen.hide{opacity:0;pointer-events:none}
+.swt-screen.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.swt-screen.hide *{pointer-events:none!important}
 .swt-menu{background:linear-gradient(180deg,rgba(12,6,30,.15) 0%,rgba(12,6,30,.15) 40%,rgba(12,6,30,.85) 100%)}
 .swt-logo{position:relative;margin-top:-6vh}
 .swt-logo .tag{display:inline-block;padding:4px 10px;border-radius:6px;background:#e91e3a;font-weight:900;font-size:12px;letter-spacing:.2em;margin-bottom:10px}
@@ -93,9 +94,25 @@ const CSS = `
 .swt.playing .swt-top,.swt.playing .swt-chat,.swt.playing .swt-power{opacity:1}
 .swt:not(.playing) .swt-top,.swt:not(.playing) .swt-power{opacity:0;pointer-events:none}
 .swt:not(.playing) .swt-power{pointer-events:none}
+.swt.playing .swt-icons .swt-icon{pointer-events:auto}
+.swt:not(.playing) .swt-icons .swt-icon{pointer-events:none}
 @media (min-width:900px) and (min-height:600px){.swt-chat{width:320px;max-height:40vh}.swt-msg{font-size:14px}}
 @media (max-height:520px){.swt-logo h1{font-size:72px}.swt-logo{margin-top:0}.swt-btn{height:52px}.swt-chat{max-height:42vh}}
 `;
+
+/** Fires once per tap. pointerup works even when the host engine suppresses synthetic clicks on touch. */
+function onTap(target: HTMLElement, fn: () => void): void {
+  let last = 0;
+  const fire = (e: Event) => {
+    e.stopPropagation();
+    const now = performance.now();
+    if (now - last < 400) return;
+    last = now;
+    fn();
+  };
+  target.addEventListener('pointerup', fire);
+  target.addEventListener('click', fire);
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -183,10 +200,10 @@ export class Hud {
     const icons = el('div', 'swt-icons', sc);
     this.muteBtn = el('button', 'swt-icon', icons, '🔊');
     this.muteBtn.setAttribute('aria-label', 'Toggle sound');
-    this.muteBtn.addEventListener('click', e => { e.stopPropagation(); this.onMute?.(); });
+    onTap(this.muteBtn, () => this.onMute?.());
     const pauseBtn = el('button', 'swt-icon', icons, '❚❚');
     pauseBtn.setAttribute('aria-label', 'Pause');
-    pauseBtn.addEventListener('click', e => { e.stopPropagation(); this.onPause?.(); });
+    onTap(pauseBtn, () => this.onPause?.());
 
     this.fans = el('div', 'swt-fans disp', this.root, '👥 FANS CLOSING IN');
     this.chat = el('div', 'swt-chat', this.root);
@@ -213,7 +230,7 @@ export class Hud {
     const cta = el('div', 'swt-cta', this.menu);
     this.menuBest = el('div', 'swt-best', cta, '');
     const start = el('button', 'swt-btn pulse', cta, 'TAP TO RUN');
-    start.addEventListener('click', e => { e.stopPropagation(); this.onStart?.(); });
+    onTap(start, () => this.onStart?.());
     const ctl = el('div', 'swt-controls', cta);
     for (const [k, l] of [['⇆', 'swipe to dodge'], ['↑', 'backflip'], ['↓', 'slide'], ['⚽', 'SEWEY mode']] as const) {
       const s = el('span', '', ctl);
@@ -230,10 +247,10 @@ export class Hud {
     el('div', 'disp', this.pause, 'PAUSED').style.fontSize = '44px';
     const resume = el('button', 'swt-btn', this.pause, 'RESUME');
     resume.style.marginTop = '20px';
-    resume.addEventListener('click', e => { e.stopPropagation(); this.onResume?.(); });
+    onTap(resume, () => this.onResume?.());
     const quit = el('button', 'swt-btn ghost', this.pause, 'MAIN MENU');
     quit.style.marginTop = '12px';
-    quit.addEventListener('click', e => { e.stopPropagation(); this.onMenu?.(); });
+    onTap(quit, () => this.onMenu?.());
 
     this.toast = el('div', 'swt-toast', this.root);
   }
@@ -367,9 +384,9 @@ export class Hud {
     stat(s.peakViewers >= 1e6 ? `${(s.peakViewers / 1e6).toFixed(2)}M` : `${(s.peakViewers / 1e3).toFixed(1)}K`, 'PEAK VIEWERS', true);
     const act = el('div', 'swt-actions', this.over);
     const again = el('button', 'swt-btn', act, 'RUN IT BACK');
-    again.addEventListener('click', e => { e.stopPropagation(); this.onRestart?.(); });
+    onTap(again, () => this.onRestart?.());
     const share = el('button', 'swt-btn ghost', act, 'SHARE SCORE');
-    share.addEventListener('click', e => { e.stopPropagation(); this.onShare?.(); });
+    onTap(share, () => this.onShare?.());
     el('div', 'swt-best', act, `BEST · ${f(s.best)}`).style.marginTop = '6px';
     this.over.classList.remove('hide');
   }

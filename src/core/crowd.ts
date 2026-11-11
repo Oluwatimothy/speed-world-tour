@@ -69,7 +69,7 @@ export class Crowd {
 
   /** after a stumble the crowd surges in; it falls back over time */
   surge(): void {
-    this.target = 2.6;
+    this.target = 3.4;
     this.distance = Math.min(this.distance, 7);
   }
 
@@ -101,13 +101,23 @@ export class Crowd {
       let x = f.offset.x + playerX * 0.6;
       let z = this.distance + f.offset.z;
       if (mode === 'swarm') {
-        const a = (f.offset.x / (LANE_WIDTH * 1.4)) * Math.PI * 0.9 + f.offset.z;
-        const r = 1.6 + f.offset.z * 0.5;
+        // semicircle BEHIND him (+z); the end camera looks from the front, so he stays in view
+        const spread = f.offset.x / (LANE_WIDTH * 1.4); // about -1..1
+        const a = spread * 1.45;
+        const r = 1.9 + f.offset.z * 0.45;
         x = playerX + Math.sin(a) * r;
-        z = Math.cos(a) * r * 0.7 + this.distance;
+        z = Math.cos(a) * r * 0.8 + 0.6;
         f.legL.rotation.x = f.legR.rotation.x = 0;
         f.group.position.y = Math.abs(Math.sin(f.phase * 0.7)) * 0.25;
       } else {
+        // when they close in, keep them out of the camera-to-player line (flanks only)
+        const close = THREE.MathUtils.clamp((9 - this.distance) / 6, 0, 1);
+        if (close > 0) {
+          const dx = x - playerX;
+          const side = dx === 0 ? (f.offset.x >= 0 ? 1 : -1) : Math.sign(dx);
+          const minGap = 1.7 * close;
+          if (Math.abs(dx) < minGap) x = playerX + side * (minGap + Math.abs(dx) * 0.4);
+        }
         f.group.position.y = Math.abs(s) * 0.08;
       }
       f.group.position.x = x;

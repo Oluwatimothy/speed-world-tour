@@ -441,6 +441,9 @@ export class Track {
       if (!o.smashed && z - o.halfL < range && z + o.halfL > -range) this.smash(o);
       o.vel = 0;
     }
+    for (const p of this.pickups) {
+      if (p.mesh.position.z < range && p.mesh.position.z > -range) p.taken = true;
+    }
   }
 
   smash(o: Obstacle): void {
