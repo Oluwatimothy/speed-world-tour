@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { CITIES, LANE_WIDTH, ROAD_HALF, type CityTheme } from './config.js';
-import { basic, lambert } from './materials.js';
+import { bakeShading, basic, lambert, shadeGeometry, uniqueShaded } from './materials.js';
 import { labelTexture, laneLineTexture, roadTexture, windowTexture } from './textures.js';
 
 const ROAD_LEN = 260;
@@ -55,11 +55,11 @@ export class Environment {
   private readonly sky: THREE.Mesh;
   private readonly skyColors: THREE.BufferAttribute;
   private readonly road: THREE.Mesh;
-  private readonly roadMat: THREE.MeshLambertMaterial;
+  private readonly roadMat: THREE.MeshBasicMaterial;
   private readonly lines: THREE.Mesh;
-  private readonly walkMat: THREE.MeshLambertMaterial;
-  private readonly groundMat: THREE.MeshLambertMaterial;
-  private readonly kerbMat: THREE.MeshLambertMaterial;
+  private readonly walkMat: THREE.MeshBasicMaterial;
+  private readonly groundMat: THREE.MeshBasicMaterial;
+  private readonly kerbMat: THREE.MeshBasicMaterial;
   private readonly buildings: Building[] = [];
   private readonly props: Prop[] = [];
   private readonly geos: THREE.BoxGeometry[] = [];
@@ -87,7 +87,7 @@ export class Environment {
     this.hemi = new THREE.HemisphereLight(city.hemiSky, city.hemiGround, city.hemiIntensity);
     this.sun = new THREE.DirectionalLight(city.sun, city.sunIntensity);
     this.sun.position.set(-6, 14, 6);
-    this.root.add(this.hemi, this.sun, this.sun.target);
+    // lights are kept for colour bookkeeping but not added: all surfaces are unlit with baked shading
 
     // sky dome with vertex-colour gradient (works on WebGL and WebGPU, no custom shaders)
     const skyGeo = new THREE.SphereGeometry(380, 24, 12);
@@ -101,7 +101,7 @@ export class Environment {
     // road
     const roadTex = roadTexture('#ffffff');
     roadTex.repeat.set(1, ROAD_LEN / ROAD_TILE);
-    this.roadMat = new THREE.MeshLambertMaterial({ color: city.road, map: roadTex });
+    this.roadMat = uniqueShaded(city.road, roadTex);
     this.road = new THREE.Mesh(new THREE.PlaneGeometry(LANE_WIDTH * 3, ROAD_LEN), this.roadMat);
     this.road.rotation.x = -Math.PI / 2;
     this.road.position.z = -ROAD_LEN / 2 + 25;
@@ -116,9 +116,9 @@ export class Environment {
     this.lines.position.set(0, 0.015, this.road.position.z);
     this.root.add(this.lines);
 
-    this.walkMat = new THREE.MeshLambertMaterial({ color: city.sidewalk });
-    this.kerbMat = new THREE.MeshLambertMaterial({ color: 0xdddddd });
-    this.groundMat = new THREE.MeshLambertMaterial({ color: city.sidewalk });
+    this.walkMat = uniqueShaded(city.sidewalk);
+    this.kerbMat = uniqueShaded(0xdddddd);
+    this.groundMat = uniqueShaded(city.sidewalk);
     for (const side of [-1, 1]) {
       const walk = new THREE.Mesh(new THREE.BoxGeometry(5, 0.25, ROAD_LEN), this.walkMat);
       walk.position.set(side * (LANE_WIDTH * 1.5 + 2.5), 0.12, -ROAD_LEN / 2 + 25);
@@ -134,7 +134,11 @@ export class Environment {
     const sizes: [number, number, number][] = [
       [8, 14, 8], [9, 22, 9], [7, 30, 8], [10, 11, 9], [8, 40, 8], [9, 18, 10], [7, 26, 7],
     ];
-    for (const [w, h, d] of sizes) this.geos.push(facadeGeometry(w, h, d));
+    for (const [w, h, d] of sizes) {
+      const g = facadeGeometry(w, h, d);
+      shadeGeometry(g);
+      this.geos.push(g);
+    }
 
     for (const side of [-1, 1]) {
       for (let i = 0; i < BUILDINGS_PER_SIDE; i++) {
@@ -168,6 +172,7 @@ export class Environment {
     this.rain.visible = false;
     this.root.add(this.rain);
 
+    bakeShading(this.root);
     this.snapToCity(0);
   }
 
@@ -296,6 +301,7 @@ export class Environment {
     ]);
     sign.position.y = 8.4;
     group.add(sign);
+    bakeShading(group);
     group.position.z = z;
     this.root.add(group);
     this.arches.push({ group, z });

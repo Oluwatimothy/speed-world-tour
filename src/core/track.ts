@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { CITIES, LANES, LANE_WIDTH, TUNING, type CityTheme, type ObstacleKind } from './config.js';
-import { basic, lambert, toon } from './materials.js';
+import { bakeShading, basic, lambert, toon } from './materials.js';
 import { ballTexture, labelTexture, stripeTexture, windowTexture } from './textures.js';
 
 export interface Obstacle {
@@ -256,6 +256,7 @@ export class Track {
         yMax = mesh.userData.height as number;
         break;
     }
+    bakeShading(mesh);
     mesh.position.set(x, 0, z);
     this.root.add(mesh);
     const o: Obstacle = {
@@ -268,6 +269,7 @@ export class Track {
 
   private addBall(lane: number, z: number, y = 0.85): void {
     const mesh = this.ballMesh();
+    bakeShading(mesh);
     mesh.position.set(LANES[lane], y, z);
     this.root.add(mesh);
     this.pickups.push({ kind: 'ball', mesh, lane, baseY: y, taken: false, t: Math.random() * 6 });
@@ -363,6 +365,7 @@ export class Track {
       this.sinceTrophy = 0;
       const lane = Math.floor(r() * 3);
       const mesh = this.trophyMesh();
+      bakeShading(mesh);
       mesh.position.set(LANES[lane], 1.1, z);
       this.root.add(mesh);
       this.pickups.push({ kind: 'trophy', mesh, lane, baseY: 1.1, taken: false, t: 0 });

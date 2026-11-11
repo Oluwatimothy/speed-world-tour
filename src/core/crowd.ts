@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { LANE_WIDTH } from './config.js';
-import { basic, toon } from './materials.js';
+import { bakeShading, basic, toon } from './materials.js';
 
 const SHIRTS = [0xff3d6e, 0x2ec5ff, 0xffd400, 0x7c4dff, 0x00c853, 0xff7a00, 0xffffff, 0x111111];
 const SKINS = [0x7a4a2c, 0x5a3520, 0xc68a5a, 0xe8b48a, 0x9a6a44];
@@ -65,6 +65,7 @@ export class Crowd {
       this.root.add(g);
       this.fans.push({ group: g, armPhone, armFree, legL, legR, phase: Math.random() * 6, offset, rate: 0.9 + Math.random() * 0.25 });
     }
+    bakeShading(this.root);
   }
 
   /** after a stumble the crowd surges in; it falls back over time */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { basic, blobShadowMaterial, toon } from './materials.js';
+import { bakeShading, basic, blobShadowMaterial, toon } from './materials.js';
 import { faceTexture, jerseyBackTexture, jerseyFrontTexture } from './textures.js';
 
 const SKIN = 0x7a4a2c;
@@ -97,6 +97,7 @@ export class PlayerModel {
     this.auraRing.position.y = 0.15;
     this.auraRing.visible = false;
     this.root.add(this.auraRing);
+    bakeShading(this.root);
   }
 
   /** The blob shadow must live at ground level, outside the jumping root. */
